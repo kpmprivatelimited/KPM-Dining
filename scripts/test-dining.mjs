@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict'
+import {seed,id,day,clock,addDays,apply,active,label,statusOf,net,payroll,current,due,findTable,openHotel} from '../lib/model.js'
+import {codeSVG} from '../lib/qr.js'
+const db=seed(),[h,b,c]=db.hotels
+const go=(a,p,hotel=h)=>{let data=structuredClone(db);const result=apply(data,hotel.id,a,p);db.hotels.forEach((x,i)=>Object.assign(x,data.hotels[i]));if(db.hotels.length!==data.hotels.length)db.hotels.push(...data.hotels.slice(db.hotels.length));return result}
+const book={guest:'Test party',phone:'',table:'t11',date:day(Date.now()+600000),time:clock(Date.now()+600000),party:3,duration:90}
+go('book',book)
+assert.equal(statusOf(h,'t11'),'Reserved')
+assert.throws(()=>go('book',book),/already booked/)
+assert.throws(()=>go('book',{...book,party:28}),/valid number/)
+const order={mode:'Dine-in',table:'t11',cart:{d0:1,d1:1,d2:1},origin:'Table QR'}
+assert.throws(()=>go('order',order),/reserved/)
+go('booking',{id:h.bookings.at(-1).id,state:'Seated'})
+let k=go('order',order)
+assert.equal(due(current(h,'t11')),235)
+assert.equal(h.menu[0].qty,39)
+assert.equal(b.menu[0].qty,40)
+assert.throws(()=>go('order',{...order,cart:{d1:1000}}),/unavailable/)
+assert.throws(()=>go('order',{...order,cart:{d14:1}}),/unavailable/)
+for(let status of ['Preparing','Ready','Served']){go('progress',{id:k});assert.equal(current(h,'t11').status,status)}
+assert.throws(()=>go('pay',{id:k,discount:15,cash:219,method:'Cash'}))
+go('pay',{id:k,discount:15,cash:250,method:'Cash'})
+assert.equal(h.orders[0].total,220);assert.equal(h.orders[0].cash-h.orders[0].total,30)
+assert.equal(statusOf(h,'t11'),'Available')
+assert.throws(()=>go('pay',{id:k,discount:0,method:'Card'}),/closed/)
+assert.throws(()=>go('methods',{methods:[]}))
+go('methods',{methods:['UPI','Card']})
+let z=go('order',order)
+assert.throws(()=>go('pay',{id:z,method:'Cash',discount:0,cash:300}))
+go('pay',{id:z,method:'UPI',ref:'Sample',discount:0})
+const z2=go('order',{...order,mode:'Takeaway',origin:'Counter'})
+go('pay',{id:z2,method:'Card',discount:0})
+const z3=go('order',{...order,mode:'Room delivery',origin:'Counter',room:'H1'},c)
+assert.equal(c.orders[0].label,'Room H1')
+go('cancel',{id:z3},c)
+assert.equal(c.menu[1].qty,28)
+const x=go('order',order);go('progress',{id:x});go('order',{...order,cart:{d3:1},order:x})
+assert.equal(h.orders[0].lines.length,4)
+assert.throws(()=>go('cancel',{id:x}))
+go('stock',{id:'d0',available:false})
+assert.throws(()=>go('order',order))
+go('dish',{name:'Test',category:'Drinks',price:79,cost:40,available:true,veg:true,qty:20})
+const newId=h.menu.at(-1).id
+go('dish',{...h.menu.at(-1),price:129})
+assert.equal(h.menu.at(-1).price,129)
+go('remove',{id:newId})
+assert(!h.menu.some(d=>d.id===newId))
+go('theme',{theme:3,background:false})
+assert.equal(h.theme,3);assert.notEqual(h.theme,b.theme)
+go('widgets',{widgets:['Revenue']})
+assert.throws(()=>go('user',{...h.users[0],active:false}))
+go('user',{name:'Test',role:'Cashier',salary:10000,active:true})
+const salary={id:h.users.at(-1).id,base:10000,bonus:500,deductions:120,month:day().slice(0,7),paid:true,method:'Bank transfer'}
+go('salary',salary);assert.equal(net(payroll(h,salary.month).at(-1)),10380);assert.throws(()=>go('salary',salary))
+go('hotel',{...c,enabled:false});assert(!openHotel(c));assert.throws(()=>go('order',order,c))
+go('hotel',{...c,enabled:true,until:addDays(day(),-1)});assert(!openHotel(c))
+go('hotel',{...c,enabled:true,until:addDays(day(),90)});assert(openHotel(c))
+go('hotel',{name:'Test Inn',city:'Hosur',owner:'Test Admin',type:'Hotel',count:6,plan:'Professional',until:addDays(day(),90)})
+assert.equal(db.hotels.length,4);assert.equal(db.hotels[3].tables.length,6);assert.equal(db.hotels[3].menu.length,0)
+assert(codeSVG('https://demo.example/?hotel=garden&table=t1').includes('path'))
+console.log('PASS • Reservations, stock, QR ordering, kitchen, three tenders, cancellations, table release, menus, room delivery, payroll, themes, subscriptions, separate hotels')
+
