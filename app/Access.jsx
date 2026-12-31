@@ -10,7 +10,7 @@ export function StaffCode({code}){
  const copy=async()=>{try{await navigator.clipboard.writeText(formatCode(code));set(true)}catch{window.prompt(t('Staff code'),formatCode(code))}}
  return <section className="codeBox"><small>{t('Staff code')}</small><button onClick={copy}>{formatCode(code)}{copied?<Check size={17}/>:<Copy size={17}/>}</button></section>
 }
-const liveHome='https://dinning.kpmprivatelimited.workers.dev/'
+const liveHome='https://dining.kpmprivatelimited.workers.dev/'
 export function Entry({db,refresh}){
  const {t,lang}=useLanguage()
  return <div className="app entry" style={colors({theme:0,background:true})}>

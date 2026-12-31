@@ -2,7 +2,7 @@
 
 The English and Tamil interface for KPM Dining runs on phones, tablets and desktops.
 
-[Open staff sign-in](https://dinning.kpmprivatelimited.workers.dev/) · [Try the shared demo](https://dinning.kpmprivatelimited.workers.dev/?demo=1) · [தமிழில் மாதிரி](https://dinning.kpmprivatelimited.workers.dev/?demo=1&lang=ta)
+[Open staff sign-in](https://dining.kpmprivatelimited.workers.dev/) · [Try the shared demo](https://dining.kpmprivatelimited.workers.dev/?demo=1) · [தமிழில் மாதிரி](https://dining.kpmprivatelimited.workers.dev/?demo=1&lang=ta)
 
 ## Public frontend
 
